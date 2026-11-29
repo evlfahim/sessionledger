@@ -8,4 +8,5 @@ export * from "./testruns.js";
 export * from "./search.js";
 export * from "./timeline.js";
 export * from "./primer.js";
+export * from "./usage.js";
 export * from "./server.js";

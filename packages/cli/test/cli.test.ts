@@ -68,6 +68,15 @@ describe("cli", () => {
     expect(code).toBe(1);
   });
 
+  it("usage prints per-tool/model/project summary", () => {
+    const out = run("usage");
+    expect(out).toMatch(/Usage summary:/);
+    expect(out).toMatch(/by tool:/);
+    expect(out).toMatch(/by model:/);
+    expect(out).toMatch(/by project:/);
+    expect(out).toContain("claude");
+  });
+
   it("primer prints repo summary with commits", () => {
     const out = run("primer", repo, "--days", "3650");
     expect(out).toContain(`Primer for ${repo}`);

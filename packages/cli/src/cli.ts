@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 import Database from "better-sqlite3";
-import { CORE_VERSION, migrate, search, getTimeline, repoPrimer } from "@session-ledger/core";
+import { CORE_VERSION, migrate, search, getTimeline, repoPrimer, usageSummary } from "@session-ledger/core";
 
 function dbPath(): string {
   const env = process.env.SESSION_LEDGER_DB;
@@ -78,6 +78,25 @@ function cmdPrimer(args: string[]): number {
   } finally { db.close(); }
 }
 
+function cmdUsage(): number {
+  const db = openDb();
+  try {
+    const r = usageSummary(db);
+    console.log(`Usage summary: ${r.total_sessions} sessions, ${r.total_prompts} prompts, est. cost $${r.total_estimated_cost_usd.toFixed(4)}`);
+    const fmt = (label: string, buckets: typeof r.by_tool) => {
+      console.log(`\n  by ${label}:`);
+      for (const b of buckets) {
+        const cost = b.estimated_cost_usd === null ? "—" : `$${b.estimated_cost_usd.toFixed(4)}`;
+        console.log(`    ${b.key}  sessions=${b.sessions} prompts=${b.prompts} in=${b.estimated_input_tokens} out=${b.estimated_output_tokens} cost=${cost}`);
+      }
+    };
+    fmt("tool", r.by_tool);
+    fmt("model", r.by_model);
+    fmt("project", r.by_project);
+    return 0;
+  } finally { db.close(); }
+}
+
 const args = process.argv.slice(2);
 const cmd = args[0];
 let code = 0;
@@ -87,10 +106,12 @@ if (cmd === "--version" || cmd === "-v") {
   code = cmdSearch(args.slice(1));
 } else if (cmd === "show") {
   code = cmdShow(args.slice(1));
+} else if (cmd === "usage") {
+  code = cmdUsage();
 } else if (cmd === "primer") {
   code = cmdPrimer(args.slice(1));
 } else if (cmd === "help" || cmd === "--help" || cmd === "-h" || !cmd) {
-  console.log(`session-ledger ${CORE_VERSION} — commands: search <query>, show <id>, primer <repo> [--days N]`);
+  console.log(`session-ledger ${CORE_VERSION} — commands: search <query>, show <id>, primer <repo> [--days N], usage`);
 } else {
   console.error(`Unknown command: ${cmd}`);
   code = 2;
