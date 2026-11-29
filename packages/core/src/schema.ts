@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const MIGRATIONS: { version: number; sql: string }[] = [
   {
@@ -66,6 +66,18 @@ export const MIGRATIONS: { version: number; sql: string }[] = [
       CREATE INDEX IF NOT EXISTS idx_test_runs_prompt ON test_runs(prompt_id);
       CREATE INDEX IF NOT EXISTS idx_commits_session ON commits(session_id);
       CREATE INDEX IF NOT EXISTS idx_commits_prompt ON commits(prompt_id);
+    `,
+  },
+  {
+    version: 2,
+    sql: `
+      CREATE VIRTUAL TABLE IF NOT EXISTS search_fts USING fts5(
+        source,
+        session_id,
+        ref_id,
+        text,
+        tokenize = 'porter unicode61'
+      );
     `,
   },
 ];
