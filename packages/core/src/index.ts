@@ -6,3 +6,4 @@ export function search(_query: string): unknown[] {
 export * from "./schema.js";
 export * from "./ingest.js";
 export * from "./git.js";
+export * from "./diffs.js";
