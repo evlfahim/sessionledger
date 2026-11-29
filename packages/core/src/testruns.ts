@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type Database from "better-sqlite3";
+import { syncSessionFts } from "./search.js";
 
 interface TranscriptLine {
   type?: string;
@@ -106,5 +107,6 @@ export function extractTestRuns(db: Database.Database, sessionId: string, transc
     for (const r of rows) ins.run(sessionId, r.prompt_id, r.command, r.exit_code, r.output, r.status, r.created_at);
   });
   tx();
+  syncSessionFts(db, sessionId);
   return rows.length;
 }

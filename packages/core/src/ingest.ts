@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import type Database from "better-sqlite3";
+import { syncSessionFts } from "./search.js";
 
 export interface IngestResult {
   sessionId: string;
@@ -101,6 +102,7 @@ export function ingestTranscript(db: Database.Database, transcriptPath: string):
     for (const p of prompts) ins.run(sessionId, p.seq, p.prompt_text, p.reply_text, p.created_at);
   });
   tx();
+  syncSessionFts(db, sessionId);
 
   return { sessionId, prompts: prompts.length, created };
 }

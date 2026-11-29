@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
+import { syncAllFts } from "./search.js";
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const MIGRATIONS: { version: number; sql: string }[] = [
   {
@@ -80,6 +81,10 @@ export const MIGRATIONS: { version: number; sql: string }[] = [
       );
     `,
   },
+  {
+    version: 3,
+    sql: `SELECT 1;`,
+  },
 ];
 
 export function migrate(db: Database.Database): void {
@@ -88,6 +93,7 @@ export function migrate(db: Database.Database): void {
     (db.prepare("SELECT version FROM schema_migrations").all() as { version: number }[]).map((r) => r.version)
   );
   const insert = db.prepare("INSERT INTO schema_migrations(version) VALUES (?)");
+  let backfill = false;
   for (const m of MIGRATIONS) {
     if (applied.has(m.version)) continue;
     const run = db.transaction(() => {
@@ -95,7 +101,9 @@ export function migrate(db: Database.Database): void {
       insert.run(m.version);
     });
     run();
+    if (m.version === 3) backfill = true;
   }
+  if (backfill) syncAllFts(db);
 }
 
 export function schemaVersion(db: Database.Database): number {

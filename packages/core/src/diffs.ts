@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import type Database from "better-sqlite3";
+import { syncSessionFts } from "./search.js";
 
 interface TranscriptLine {
   type?: string;
@@ -82,6 +83,7 @@ export function extractDiffs(db: Database.Database, sessionId: string, transcrip
     for (const r of rows) ins.run(sessionId, r.prompt_id, r.file_path, r.status, r.created_at);
   });
   tx();
+  syncSessionFts(db, sessionId);
   return rows.length;
 }
 
@@ -110,5 +112,6 @@ export function linkGitDiffs(db: Database.Database, sessionId: string): number {
     }
   });
   tx();
+  syncSessionFts(db, sessionId);
   return added;
 }

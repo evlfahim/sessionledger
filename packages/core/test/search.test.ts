@@ -60,17 +60,46 @@ describe("full-text search", () => {
 });
 
 describe("search snippets", () => {
-  it("normalizes scores and does not highlight inside filenames", () => {
+  it("normalizes scores and does not highlight inside filenames", async () => {
     const db = new Database(":memory:");
     migrate(db);
     db.prepare("INSERT INTO sessions(id, tool) VALUES ('s1','claude')").run();
     db.prepare("INSERT INTO prompts(session_id, seq, prompt_text) VALUES ('s1', 1, 'fix hello.ts and hello world')").run();
+    const { syncSessionFts } = await import("../src/index.js");
+    syncSessionFts(db, "s1");
     const r = search(db, "hello");
     expect(r.length).toBeGreaterThan(0);
     expect(r[0].score).toBeGreaterThan(0);
     expect(r[0].score).toBeLessThanOrEqual(1);
     expect(r[0].snippet).toContain("[hello]");
     expect(r[0].snippet).not.toContain("[hello].ts");
+    db.close();
+  });
+});
+
+describe("incremental FTS sync", () => {
+  it("search does not rebuild the index; syncSessionFts populates it", async () => {
+    const { syncSessionFts } = await import("../src/index.js");
+    const db = new Database(":memory:");
+    migrate(db);
+    db.prepare("INSERT INTO sessions(id, tool) VALUES ('s1','claude')").run();
+    db.prepare("INSERT INTO prompts(session_id, seq, prompt_text) VALUES ('s1', 1, 'incremental sync check')").run();
+    // no sync yet — search should find nothing
+    expect(search(db, "incremental")).toEqual([]);
+    syncSessionFts(db, "s1");
+    expect(search(db, "incremental").length).toBeGreaterThan(0);
+    db.close();
+  });
+
+  it("ingest populates the FTS index without a rebuild", () => {
+    const db = new Database(":memory:");
+    migrate(db);
+    const tmp = join(tmpdir(), `sl-inc-${Date.now()}.jsonl`);
+    writeFileSync(tmp, readFileSync(fixture, "utf8"));
+    const r = ingestTranscript(db, tmp);
+    const rows = db.prepare("SELECT COUNT(*) AS c FROM search_fts WHERE session_id = ?").get(r.sessionId) as { c: number };
+    expect(rows.c).toBeGreaterThan(0);
+    expect(search(db, "hello").length).toBeGreaterThan(0);
     db.close();
   });
 });

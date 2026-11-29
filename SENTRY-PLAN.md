@@ -44,4 +44,4 @@ Core logic (ingest, index, timeline query, search) lives in a UI-agnostic TypeSc
 - [x] 15. Add `session-ledger ingest <transcript>` (and a `--db` flag) so users can index transcripts without hand-rolling a script
 - [x] 16. Fix FTS5 ranking/snippets: normalize bm25 scores for display, rank sensibly, and avoid highlighting inside filenames/tokens
 - [x] 17. Make search/show/resume/primer exit codes and empty-result behavior consistent, and validate primer repo paths
-- [ ] 18. Rebuild the FTS index incrementally (on ingest) instead of on every search query
+- [x] 18. Rebuild the FTS index incrementally (on ingest) instead of on every search query

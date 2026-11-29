@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import type Database from "better-sqlite3";
+import { syncSessionFts } from "./search.js";
 
 export interface GitCommit {
   sha: string;
@@ -57,5 +58,6 @@ export function linkCommits(db: Database.Database, sessionId: string): number {
     }
   });
   tx();
+  syncSessionFts(db, sessionId);
   return commits.length;
 }
