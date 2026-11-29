@@ -6,3 +6,4 @@ export * from "./git.js";
 export * from "./diffs.js";
 export * from "./testruns.js";
 export * from "./search.js";
+export * from "./timeline.js";
