@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, existsSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import Database from "better-sqlite3";
 import { CORE_VERSION, migrate, search, getTimeline, repoPrimer, usageSummary, resumeCommand, ingestTranscript, extractDiffs, extractTestRuns, linkCommits, linkGitDiffs } from "@session-ledger/core";
 
@@ -54,7 +55,7 @@ function cmdSearch(args: string[]): number {
   const db = openDb();
   try {
     const results = search(db, query, 20);
-    if (results.length === 0) { console.log("No matches."); return 0; }
+    if (results.length === 0) { console.error("No matches."); return 1; }
     for (const r of results) {
       console.log(`[${r.source}] session=${r.session_id} ref=${r.ref_id} score=${r.score.toFixed(2)}`);
       console.log(`  ${r.snippet.replace(/\s+/g, " ").slice(0, 200)}`);
@@ -89,6 +90,9 @@ function cmdPrimer(args: string[]): number {
   let days = 7;
   const di = args.indexOf("--days");
   if (di >= 0) { days = parseInt(args[di + 1] ?? "", 10); if (!Number.isFinite(days) || days <= 0) { console.error("invalid --days"); return 2; } }
+  if (!existsSync(repo) || !statSync(repo).isDirectory()) { console.error(`Not a directory: ${repo}`); return 2; }
+  try { execFileSync("git", ["-C", repo, "rev-parse", "--git-dir"], { stdio: "ignore" }); }
+  catch { console.error(`Not a git repository: ${repo}`); return 2; }
   const db = openDb();
   try {
     const r = repoPrimer(db, repo, days);
@@ -98,6 +102,7 @@ function cmdPrimer(args: string[]): number {
       console.log(`\n  ${s.id}  (${s.tool})  ${fmtTime(s.started_at)} → ${fmtTime(s.ended_at)}  prompts=${s.prompt_count}`);
       for (const c of s.commits) console.log(`    ${c.sha.slice(0, 8)}  ${c.message}`);
     }
+    if (r.sessions.length === 0) { console.error("No sessions found for this repo in the window."); return 1; }
     return 0;
   } finally { db.close(); }
 }

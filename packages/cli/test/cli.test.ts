@@ -134,3 +134,44 @@ describe("cli ingest", () => {
     } finally { rmSync(tmp, { recursive: true, force: true }); }
   });
 });
+
+describe("cli exit codes / empty results", () => {
+  it("search exits 1 with no matches", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "sl-cli-empty-"));
+    try {
+      const dbPath = join(tmp, "ledger.db");
+      const db = new Database(dbPath); migrate(db); db.close();
+      let code = 0;
+      try { execFileSync("node", [cli, "search", "zzzznothing"], { encoding: "utf8", env: { ...process.env, SESSION_LEDGER_DB: dbPath } }); } catch (e: any) { code = e.status; }
+      expect(code).toBe(1);
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
+  });
+
+  it("primer exits 2 for nonexistent repo path", () => {
+    let code = 0;
+    try { execFileSync("node", [cli, "primer", "/nonexistent/path/xyz"], { encoding: "utf8" }); } catch (e: any) { code = e.status; }
+    expect(code).toBe(2);
+  });
+
+  it("primer exits 2 for a non-git directory", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "sl-cli-nogit-"));
+    try {
+      let code = 0;
+      try { execFileSync("node", [cli, "primer", tmp], { encoding: "utf8" }); } catch (e: any) { code = e.status; }
+      expect(code).toBe(2);
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
+  });
+
+  it("primer exits 1 when no sessions in window", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "sl-cli-nosess-"));
+    try {
+      const repo = join(tmp, "repo");
+      execFileSync("git", ["init", "-q", repo]);
+      const dbPath = join(tmp, "ledger.db");
+      const db = new Database(dbPath); migrate(db); db.close();
+      let code = 0;
+      try { execFileSync("node", [cli, "primer", repo], { encoding: "utf8", env: { ...process.env, SESSION_LEDGER_DB: dbPath } }); } catch (e: any) { code = e.status; }
+      expect(code).toBe(1);
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
+  });
+});
