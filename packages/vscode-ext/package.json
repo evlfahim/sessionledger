@@ -15,15 +15,37 @@
     "onStartupFinished"
   ],
   "main": "./dist/extension.js",
+  "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "id": "sessionLedger.sessions",
+          "name": "SessionLedger"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "sessionLedger.openTimeline",
+        "title": "SessionLedger: Open Timeline"
+      },
+      {
+        "command": "sessionLedger.refresh",
+        "title": "SessionLedger: Refresh"
+      }
+    ]
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@session-ledger/core": "workspace:*"
+    "@session-ledger/core": "workspace:*",
+    "better-sqlite3": "^11.0.0"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.11",
     "@types/node": "^26.6.11",
     "@types/vscode": "^1.85.0",
     "typescript": "^5.6.0",
