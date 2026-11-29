@@ -58,3 +58,19 @@ describe("full-text search", () => {
     } finally { rmSync(repo, { recursive: true, force: true }); }
   });
 });
+
+describe("search snippets", () => {
+  it("normalizes scores and does not highlight inside filenames", () => {
+    const db = new Database(":memory:");
+    migrate(db);
+    db.prepare("INSERT INTO sessions(id, tool) VALUES ('s1','claude')").run();
+    db.prepare("INSERT INTO prompts(session_id, seq, prompt_text) VALUES ('s1', 1, 'fix hello.ts and hello world')").run();
+    const r = search(db, "hello");
+    expect(r.length).toBeGreaterThan(0);
+    expect(r[0].score).toBeGreaterThan(0);
+    expect(r[0].score).toBeLessThanOrEqual(1);
+    expect(r[0].snippet).toContain("[hello]");
+    expect(r[0].snippet).not.toContain("[hello].ts");
+    db.close();
+  });
+});

@@ -5,6 +5,7 @@ export interface SearchResult {
   session_id: string;
   ref_id: number;
   snippet: string;
+  /** Normalized relevance score in (0, 1]; higher is better. */
   score: number;
 }
 
@@ -34,19 +35,66 @@ function sanitizeQuery(q: string): string {
   return terms.map((t) => `"${t}"`).join(" OR ");
 }
 
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Normalize a raw bm25 score (negative, lower = better) into a 0..1 relevance score. */
+export function normalizeScore(bm25: number): number {
+  return 1 / (1 + Math.abs(bm25));
+}
+
+/**
+ * Build a snippet around the first match, highlighting only whole-word matches
+ * that are not inside a filename/path-like token (e.g. "hello.ts", "src/foo.ts").
+ */
+function makeSnippet(text: string, terms: string[], maxLen = 220): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (!flat) return "";
+  if (terms.length === 0) return flat.slice(0, maxLen);
+  const pattern = new RegExp(`\\b(${terms.map(escapeRegex).join("|")})\\b`, "gi");
+  const matches = [...flat.matchAll(pattern)];
+  if (matches.length === 0) return flat.slice(0, maxLen);
+  const first = matches[0];
+  const start = Math.max(0, first.index - 60);
+  const end = Math.min(flat.length, first.index + first[0].length + 160);
+  const window = flat.slice(start, end);
+  let out = "";
+  let last = 0;
+  for (const m of window.matchAll(pattern)) {
+    const mStart = m.index;
+    const mEnd = mStart + m[0].length;
+    const before = window.slice(0, mStart).match(/[\w./-]*$/)?.[0] ?? "";
+    const after = window.slice(mEnd).match(/^[\w./-]*/)?.[0] ?? "";
+    const token = before + m[0] + after;
+    if (token.includes(".") || token.includes("/")) continue; // inside filename/path token
+    out += window.slice(last, mStart) + "[" + m[0] + "]";
+    last = mEnd;
+  }
+  out += window.slice(last);
+  const prefix = start > 0 ? "…" : "";
+  const suffix = end < flat.length ? "…" : "";
+  return (prefix + out + suffix).slice(0, maxLen + 4);
+}
+
 /** Full-text search across prompts, diffs, test output and commit messages. Ranked by bm25. */
 export function search(db: Database.Database, query: string, limit = 20): SearchResult[] {
-  const q = sanitizeQuery(query);
+  const terms = query.split(/\s+/).map((t) => t.replace(/[^\w.-]/g, "")).filter(Boolean);
+  const q = terms.map((t) => `"${t}"`).join(" OR ");
   if (!q) return [];
   rebuildSearchIndex(db);
   const rows = db.prepare(`
-    SELECT source, session_id, ref_id,
-      snippet(search_fts, 3, '[', ']', '…', 12) AS snippet,
-      bm25(search_fts) AS score
+    SELECT source, session_id, ref_id, text, bm25(search_fts) AS bm25
     FROM search_fts
     WHERE search_fts MATCH ?
-    ORDER BY score ASC
+    ORDER BY bm25 ASC
     LIMIT ?
-  `).all(q, limit) as { source: SearchResult["source"]; session_id: string; ref_id: number; snippet: string; score: number }[];
-  return rows;
+  `).all(q, limit) as { source: SearchResult["source"]; session_id: string; ref_id: number; text: string; bm25: number }[];
+  return rows.map((r) => ({
+    source: r.source,
+    session_id: r.session_id,
+    ref_id: r.ref_id,
+    snippet: makeSnippet(r.text, terms),
+    score: normalizeScore(r.bm25),
+  }));
 }
