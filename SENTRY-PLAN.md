@@ -30,7 +30,7 @@ Core logic (ingest, index, timeline query, search) lives in a UI-agnostic TypeSc
 - [x] 1. Scaffold pnpm/bun monorepo: packages/core (ingest+index+search), packages/cli, packages/web, packages/vscode-ext; add vitest and a failing smoke test
 - [x] 2. Define the event schema (session, prompt, diff, test_run, commit) and SQLite migration; write schema test
 - [x] 3. Implement transcript ingest for Claude Code JSONL (~/.claude/projects) with a fixture; test that a sample transcript yields session+prompt events
-- [ ] 4. Implement git linkage: scan repo for commits in session time window and attach to prompts; test with a fixture repo
+- [x] 4. Implement git linkage: scan repo for commits in session time window and attach to prompts; test with a fixture repo
 - [ ] 5. Implement diff extraction from transcript tool calls and git diff; test that a prompt links to its changed files
 - [ ] 6. Implement test-run capture (parse test command output/exit codes from transcript) and attach pass/fail to the timeline; test with fixture
 - [ ] 7. Build full-text search over prompts/diffs/test output/commit messages (SQLite FTS5); test ranking on fixture data
