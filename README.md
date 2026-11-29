@@ -26,12 +26,9 @@ The CLI is available as `session-ledger` (via `packages/cli`); the web UI as `se
 
 ```bash
 # Ingest a Claude Code transcript (JSONL) into the local store.
-# Ingestion is a core API call (see packages/core/src/ingest.ts):
-#   ingestTranscript(db, transcriptPath)
-#   extractDiffs(db, sessionId, transcriptPath)
-#   extractTestRuns(db, sessionId, transcriptPath)
-#   linkCommits(db, sessionId)
-#   linkGitDiffs(db, sessionId)
+node packages/cli/dist/cli.js ingest path/to/transcript.jsonl
+# Use --db <path> to target a specific store (default: ~/.session-ledger/ledger.db)
+node packages/cli/dist/cli.js ingest path/to/transcript.jsonl --db ./ledger.db
 # The CLI then reads the same store.
 node packages/cli/dist/cli.js --help
 

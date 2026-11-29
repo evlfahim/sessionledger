@@ -3,9 +3,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 import Database from "better-sqlite3";
-import { CORE_VERSION, migrate, search, getTimeline, repoPrimer, usageSummary, resumeCommand } from "@session-ledger/core";
+import { CORE_VERSION, migrate, search, getTimeline, repoPrimer, usageSummary, resumeCommand, ingestTranscript, extractDiffs, extractTestRuns, linkCommits, linkGitDiffs } from "@session-ledger/core";
 
-function dbPath(): string {
+function dbPath(flag?: string): string {
+  if (flag) return flag;
   const env = process.env.SESSION_LEDGER_DB;
   if (env) return env;
   const dir = join(homedir(), ".session-ledger");
@@ -13,8 +14,8 @@ function dbPath(): string {
   return join(dir, "ledger.db");
 }
 
-function openDb(): Database.Database {
-  const db = new Database(dbPath());
+function openDb(flag?: string): Database.Database {
+  const db = new Database(dbPath(flag));
   migrate(db);
   return db;
 }
@@ -22,6 +23,29 @@ function openDb(): Database.Database {
 function fmtTime(epoch: number | null): string {
   if (epoch === null) return "—";
   return new Date(epoch * 1000).toISOString();
+}
+
+function cmdIngest(args: string[]): number {
+  let dbFlag: string | undefined;
+  const rest: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--db") { dbFlag = args[i + 1]; if (!dbFlag) { console.error("--db requires a path"); return 2; } i++; }
+    else rest.push(args[i]);
+  }
+  const transcript = rest[0];
+  if (!transcript || rest.length > 1) { console.error("usage: session-ledger ingest <transcript> [--db <path>]"); return 2; }
+  let db: Database.Database;
+  try { db = openDb(dbFlag); } catch (e: any) { console.error(`Cannot open database: ${e.message}`); return 1; }
+  try {
+    let r;
+    try { r = ingestTranscript(db, transcript); } catch (e: any) { console.error(`Ingest failed: ${e.message}`); return 1; }
+    extractDiffs(db, r.sessionId, transcript);
+    extractTestRuns(db, r.sessionId, transcript);
+    linkCommits(db, r.sessionId);
+    linkGitDiffs(db, r.sessionId);
+    console.log(`Ingested session ${r.sessionId} (${r.created ? "created" : "updated"}): ${r.prompts} prompts`);
+    return 0;
+  } finally { db.close(); }
 }
 
 function cmdSearch(args: string[]): number {
@@ -114,6 +138,8 @@ const cmd = args[0];
 let code = 0;
 if (cmd === "--version" || cmd === "-v") {
   console.log(CORE_VERSION);
+} else if (cmd === "ingest") {
+  code = cmdIngest(args.slice(1));
 } else if (cmd === "search") {
   code = cmdSearch(args.slice(1));
 } else if (cmd === "show") {
@@ -125,7 +151,7 @@ if (cmd === "--version" || cmd === "-v") {
 } else if (cmd === "primer") {
   code = cmdPrimer(args.slice(1));
 } else if (cmd === "help" || cmd === "--help" || cmd === "-h" || !cmd) {
-  console.log(`session-ledger ${CORE_VERSION} — commands: search <query>, show <id>, resume <id>, primer <repo> [--days N], usage`);
+  console.log(`session-ledger ${CORE_VERSION} — commands: ingest <transcript> [--db <path>], search <query>, show <id>, resume <id>, primer <repo> [--days N], usage`);
 } else {
   console.error(`Unknown command: ${cmd}`);
   code = 2;

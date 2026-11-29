@@ -41,7 +41,7 @@ Core logic (ingest, index, timeline query, search) lives in a UI-agnostic TypeSc
 - [x] 12. Add usage/cost summary command (per tool/model/project); test output shape
 - [x] 13. Add resume-command generation per session; test output
 - [x] 14. Write README: install, run CLI/web, how to turn it into a VS Code plugin, architecture diagram
-- [ ] 15. Add `session-ledger ingest <transcript>` (and a `--db` flag) so users can index transcripts without hand-rolling a script
+- [x] 15. Add `session-ledger ingest <transcript>` (and a `--db` flag) so users can index transcripts without hand-rolling a script
 - [ ] 16. Fix FTS5 ranking/snippets: normalize bm25 scores for display, rank sensibly, and avoid highlighting inside filenames/tokens
 - [ ] 17. Make search/show/resume/primer exit codes and empty-result behavior consistent, and validate primer repo paths
 - [ ] 18. Rebuild the FTS index incrementally (on ingest) instead of on every search query

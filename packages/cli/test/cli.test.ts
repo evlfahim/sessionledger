@@ -101,3 +101,36 @@ describe("cli resume", () => {
     } finally { rmSync(tmp, { recursive: true, force: true }); }
   });
 });
+
+describe("cli ingest", () => {
+  it("ingests a transcript and prints summary", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "sl-cli-ingest-"));
+    try {
+      const dbPath = join(tmp, "ledger.db");
+      const tmpT = join(tmp, "t.jsonl");
+      writeFileSync(tmpT, readFileSync(fixture, "utf8"));
+      const out = execFileSync("node", [cli, "ingest", tmpT, "--db", dbPath], { encoding: "utf8" });
+      expect(out).toMatch(/Ingested session/);
+      expect(out).toMatch(/prompts/);
+      const db = new Database(dbPath);
+      const s = db.prepare("SELECT COUNT(*) c FROM sessions").get() as { c: number };
+      expect(s.c).toBe(1);
+      db.close();
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
+  });
+
+  it("exits 2 with usage when transcript missing", () => {
+    let code = 0;
+    try { execFileSync("node", [cli, "ingest"], { encoding: "utf8" }); } catch (e: any) { code = e.status; }
+    expect(code).toBe(2);
+  });
+
+  it("exits 1 for a missing transcript file", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "sl-cli-ingest-"));
+    try {
+      let code = 0;
+      try { execFileSync("node", [cli, "ingest", join(tmp, "nope.jsonl"), "--db", join(tmp, "d.db")], { encoding: "utf8" }); } catch (e: any) { code = e.status; }
+      expect(code).toBe(1);
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
+  });
+});
