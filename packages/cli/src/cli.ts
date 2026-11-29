@@ -1,17 +1,98 @@
 #!/usr/bin/env node
-import { CORE_VERSION } from "@session-ledger/core";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { mkdirSync } from "node:fs";
+import Database from "better-sqlite3";
+import { CORE_VERSION, migrate, search, getTimeline, repoPrimer } from "@session-ledger/core";
+
+function dbPath(): string {
+  const env = process.env.SESSION_LEDGER_DB;
+  if (env) return env;
+  const dir = join(homedir(), ".session-ledger");
+  mkdirSync(dir, { recursive: true });
+  return join(dir, "ledger.db");
+}
+
+function openDb(): Database.Database {
+  const db = new Database(dbPath());
+  migrate(db);
+  return db;
+}
+
+function fmtTime(epoch: number | null): string {
+  if (epoch === null) return "—";
+  return new Date(epoch * 1000).toISOString();
+}
+
+function cmdSearch(args: string[]): number {
+  const query = args.join(" ").trim();
+  if (!query) { console.error("usage: session-ledger search <query>"); return 2; }
+  const db = openDb();
+  try {
+    const results = search(db, query, 20);
+    if (results.length === 0) { console.log("No matches."); return 0; }
+    for (const r of results) {
+      console.log(`[${r.source}] session=${r.session_id} ref=${r.ref_id} score=${r.score.toFixed(2)}`);
+      console.log(`  ${r.snippet.replace(/\s+/g, " ").slice(0, 200)}`);
+    }
+    return 0;
+  } finally { db.close(); }
+}
+
+function cmdShow(args: string[]): number {
+  const id = args[0];
+  if (!id) { console.error("usage: session-ledger show <session-id>"); return 2; }
+  const db = openDb();
+  try {
+    const t = getTimeline(db, id);
+    if (!t) { console.error(`Session not found: ${id}`); return 1; }
+    const s = t.session;
+    console.log(`Session ${s.id}`);
+    console.log(`  tool: ${s.tool}   model: ${s.model ?? "—"}   repo: ${s.project_path ?? "—"}`);
+    console.log(`  started: ${fmtTime(s.started_at)}   ended: ${fmtTime(s.ended_at)}`);
+    console.log(`  events: ${t.events.length}`);
+    for (const e of t.events) {
+      const status = e.status ? ` [${e.status.toUpperCase()}]` : "";
+      console.log(`  ${fmtTime(e.created_at)}  ${e.kind.padEnd(8)}${status}  ${e.text.replace(/\s+/g, " ").slice(0, 160)}`);
+    }
+    return 0;
+  } finally { db.close(); }
+}
+
+function cmdPrimer(args: string[]): number {
+  const repo = args[0];
+  if (!repo) { console.error("usage: session-ledger primer <repo-path> [--days N]"); return 2; }
+  let days = 7;
+  const di = args.indexOf("--days");
+  if (di >= 0) { days = parseInt(args[di + 1] ?? "", 10); if (!Number.isFinite(days) || days <= 0) { console.error("invalid --days"); return 2; } }
+  const db = openDb();
+  try {
+    const r = repoPrimer(db, repo, days);
+    console.log(`Primer for ${r.repo} (last ${days}d, since ${fmtTime(r.since)})`);
+    console.log(`  sessions: ${r.sessions.length}   prompts: ${r.total_prompts}   commits: ${r.total_commits}`);
+    for (const s of r.sessions) {
+      console.log(`\n  ${s.id}  (${s.tool})  ${fmtTime(s.started_at)} → ${fmtTime(s.ended_at)}  prompts=${s.prompt_count}`);
+      for (const c of s.commits) console.log(`    ${c.sha.slice(0, 8)}  ${c.message}`);
+    }
+    return 0;
+  } finally { db.close(); }
+}
 
 const args = process.argv.slice(2);
 const cmd = args[0];
-
+let code = 0;
 if (cmd === "--version" || cmd === "-v") {
   console.log(CORE_VERSION);
 } else if (cmd === "search") {
-  console.log("search: not implemented yet");
+  code = cmdSearch(args.slice(1));
 } else if (cmd === "show") {
-  console.log("show: not implemented yet");
+  code = cmdShow(args.slice(1));
 } else if (cmd === "primer") {
-  console.log("primer: not implemented yet");
+  code = cmdPrimer(args.slice(1));
+} else if (cmd === "help" || cmd === "--help" || cmd === "-h" || !cmd) {
+  console.log(`session-ledger ${CORE_VERSION} — commands: search <query>, show <id>, primer <repo> [--days N]`);
 } else {
-  console.log(`session-ledger ${CORE_VERSION} — commands: search, show, primer`);
+  console.error(`Unknown command: ${cmd}`);
+  code = 2;
 }
+process.exit(code);

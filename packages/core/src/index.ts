@@ -7,3 +7,4 @@ export * from "./diffs.js";
 export * from "./testruns.js";
 export * from "./search.js";
 export * from "./timeline.js";
+export * from "./primer.js";
