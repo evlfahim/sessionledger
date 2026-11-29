@@ -1,0 +1,33 @@
+{
+  "name": "@session-ledger/vscode-ext",
+  "version": "0.1.0",
+  "private": true,
+  "displayName": "SessionLedger",
+  "description": "Local-first searchable timeline of AI coding sessions",
+  "publisher": "session-ledger",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@session-ledger/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  },
+  "type": "module"
+}

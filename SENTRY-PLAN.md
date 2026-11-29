@@ -27,7 +27,7 @@ TypeScript/Node (Bun or tsx), SQLite (better-sqlite3) for storage, vanilla web U
 Core logic (ingest, index, timeline query, search) lives in a UI-agnostic TypeScript package (session-ledger-core) with a CLI entry point; the VS Code extension is a thin webview/sidebar wrapper around it, and the web UI is a second thin wrapper — so the same core can be shipped as a VS Code extension, a CLI, or a local web app without changes
 
 ## Steps
-- [ ] 1. Scaffold pnpm/bun monorepo: packages/core (ingest+index+search), packages/cli, packages/web, packages/vscode-ext; add vitest and a failing smoke test
+- [x] 1. Scaffold pnpm/bun monorepo: packages/core (ingest+index+search), packages/cli, packages/web, packages/vscode-ext; add vitest and a failing smoke test
 - [ ] 2. Define the event schema (session, prompt, diff, test_run, commit) and SQLite migration; write schema test
 - [ ] 3. Implement transcript ingest for Claude Code JSONL (~/.claude/projects) with a fixture; test that a sample transcript yields session+prompt events
 - [ ] 4. Implement git linkage: scan repo for commits in session time window and attach to prompts; test with a fixture repo
