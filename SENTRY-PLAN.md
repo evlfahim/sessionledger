@@ -36,7 +36,7 @@ Core logic (ingest, index, timeline query, search) lives in a UI-agnostic TypeSc
 - [x] 7. Build full-text search over prompts/diffs/test output/commit messages (SQLite FTS5); test ranking on fixture data
 - [x] 8. Build the timeline query API (session → ordered events with status); test ordering and linkage
 - [x] 9. Build the CLI: `session-ledger search`, `session-ledger show <id>`, `session-ledger primer <repo>`; test each command
-- [ ] 10. Build the local web UI (timeline view, search box, repo filter) served by the core package; test with a smoke check
+- [x] 10. Build the local web UI (timeline view, search box, repo filter) served by the core package; test with a smoke check
 - [ ] 11. Build the VS Code extension (sidebar + webview timeline) wrapping the core package; verify it activates and renders fixture data
 - [ ] 12. Add usage/cost summary command (per tool/model/project); test output shape
 - [ ] 13. Add resume-command generation per session; test output
