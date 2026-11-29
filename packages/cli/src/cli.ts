@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 import Database from "better-sqlite3";
-import { CORE_VERSION, migrate, search, getTimeline, repoPrimer, usageSummary } from "@session-ledger/core";
+import { CORE_VERSION, migrate, search, getTimeline, repoPrimer, usageSummary, resumeCommand } from "@session-ledger/core";
 
 function dbPath(): string {
   const env = process.env.SESSION_LEDGER_DB;
@@ -78,6 +78,18 @@ function cmdPrimer(args: string[]): number {
   } finally { db.close(); }
 }
 
+function cmdResume(args: string[]): number {
+  const id = args[0];
+  if (!id) { console.error("usage: session-ledger resume <session-id>"); return 2; }
+  const db = openDb();
+  try {
+    const r = resumeCommand(db, id);
+    if (!r) { console.error(`Session not found: ${id}`); return 1; }
+    console.log(r.command);
+    return 0;
+  } finally { db.close(); }
+}
+
 function cmdUsage(): number {
   const db = openDb();
   try {
@@ -106,12 +118,14 @@ if (cmd === "--version" || cmd === "-v") {
   code = cmdSearch(args.slice(1));
 } else if (cmd === "show") {
   code = cmdShow(args.slice(1));
+} else if (cmd === "resume") {
+  code = cmdResume(args.slice(1));
 } else if (cmd === "usage") {
   code = cmdUsage();
 } else if (cmd === "primer") {
   code = cmdPrimer(args.slice(1));
 } else if (cmd === "help" || cmd === "--help" || cmd === "-h" || !cmd) {
-  console.log(`session-ledger ${CORE_VERSION} — commands: search <query>, show <id>, primer <repo> [--days N], usage`);
+  console.log(`session-ledger ${CORE_VERSION} — commands: search <query>, show <id>, resume <id>, primer <repo> [--days N], usage`);
 } else {
   console.error(`Unknown command: ${cmd}`);
   code = 2;

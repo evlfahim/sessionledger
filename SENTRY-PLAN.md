@@ -39,5 +39,5 @@ Core logic (ingest, index, timeline query, search) lives in a UI-agnostic TypeSc
 - [x] 10. Build the local web UI (timeline view, search box, repo filter) served by the core package; test with a smoke check
 - [x] 11. Build the VS Code extension (sidebar + webview timeline) wrapping the core package; verify it activates and renders fixture data
 - [x] 12. Add usage/cost summary command (per tool/model/project); test output shape
-- [ ] 13. Add resume-command generation per session; test output
+- [x] 13. Add resume-command generation per session; test output
 - [ ] 14. Write README: install, run CLI/web, how to turn it into a VS Code plugin, architecture diagram

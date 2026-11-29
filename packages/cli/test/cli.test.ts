@@ -84,3 +84,20 @@ describe("cli", () => {
     expect(out).toContain("add hello function");
   });
 });
+
+describe("cli resume", () => {
+  it("prints the resume command", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "sl-cli-resume-"));
+    try {
+      const dbPath = join(tmp, "ledger.db");
+      const lines = readFileSync(fixture, "utf8").split(/\r?\n/).filter(Boolean).map((l) => { const o = JSON.parse(l); o.cwd = tmp; return JSON.stringify(o); });
+      const tmpT = join(tmp, "t.jsonl"); writeFileSync(tmpT, lines.join("\n") + "\n");
+      const db = new Database(dbPath);
+      migrate(db);
+      const r = ingestTranscript(db, tmpT);
+      db.close();
+      const out = execFileSync("node", [cli, "resume", r.sessionId], { encoding: "utf8", env: { ...process.env, SESSION_LEDGER_DB: dbPath } });
+      expect(out.trim()).toBe(`claude --resume ${r.sessionId}`);
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
+  });
+});
